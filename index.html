@@ -225,7 +225,7 @@ dialog::backdrop{background:rgba(15,40,90,.6)}
       <div id="branches"></div>
       <textarea id="note" maxlength="300" placeholder="Ghi chú ngắn: vì sao bạn chọn như vậy?" aria-label="Ghi chú"></textarea>
       <div class="msg" id="msg" role="status"></div>
-      <button class="btn blue" id="exp">⬇ Xuất / Chụp kết quả (PNG)</button>
+      <button class="btn blue" id="exp">📷 Xem &amp; tải ảnh kết quả (PNG)</button>
     </div>
   </section>
 </main>
@@ -239,6 +239,12 @@ dialog::backdrop{background:rgba(15,40,90,.6)}
   </div>
 </div>
 <div id="toast" role="status"></div>
+<dialog id="exDlg" style="width:min(900px,94vw);max-height:92vh;overflow:auto">
+  <div class="dh"><h3>Kết quả của bạn</h3><button class="btn" id="exClose">Đóng ✕</button></div>
+  <img id="exImg" alt="Ảnh kết quả" style="width:100%;border-radius:12px;display:block">
+  <p id="exNote" hidden style="font-size:.85rem;color:#c2570c">Ảnh chỉ có chữ vì trình duyệt chặn ảnh khi mở file trực tiếp. Hãy chạy qua GitHub Pages để ảnh có đủ hình thẻ.</p>
+  <a class="btn" id="exDl" download="nextchoice-ket-qua.png" style="display:inline-block;margin-top:10px;text-decoration:none">⬇ Tải ảnh về máy</a>
+</dialog>
 
 <dialog id="edDlg">
   <form id="edForm">
@@ -550,14 +556,16 @@ function drawExport(imgs,withImg){
   return cv;
 }
 $("#exp").onclick=async()=>{
-  const imgs={};
-  await Promise.all(Object.values(state.sel).flat().filter(Boolean).map(async i=>{imgs[i]=await loadImg(byId(i).imageUrl)}));
-  let url,full=true;
-  try{url=drawExport(imgs,true).toDataURL("image/png")}
-  catch(e){full=false;url=drawExport(imgs,false).toDataURL("image/png")}
-  const a=document.createElement("a");a.download="nextchoice-ket-qua.png";a.href=url;a.click();
-  ok();say(full?"Đã xuất ảnh kết quả.":"Đã xuất ảnh, nhưng chỉ có chữ vì trình duyệt chặn ảnh khi mở file trực tiếp. Chạy qua GitHub Pages hoặc máy chủ cục bộ để ảnh thẻ hiện đầy đủ.");
+  try{
+    const imgs={};
+    await Promise.all(Object.values(state.sel).flat(2).filter(Boolean).map(async i=>{imgs[i]=await loadImg(byId(i).imageUrl)}));
+    let url,full=true;
+    try{url=drawExport(imgs,true).toDataURL("image/png")}
+    catch(e){full=false;url=drawExport(imgs,false).toDataURL("image/png")}
+    $("#exImg").src=url;$("#exDl").href=url;$("#exNote").hidden=full;$("#exDlg").showModal();ok();
+  }catch(e){bad();say("Chưa xuất được ảnh: "+e.message)}
 };
+$("#exClose").onclick=()=>$("#exDlg").close();
 
 /* ===== Âm thanh & Chơi lại ===== */
 $("#snd").onclick=e=>{state.sound=!state.sound;e.target.textContent="🔊 Âm thanh: "+(state.sound?"Bật":"Tắt");e.target.setAttribute("aria-pressed",state.sound);if(state.sound)beep(600)};
